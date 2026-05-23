@@ -1,0 +1,466 @@
+index.html 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Beatles Simulator — 1963</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: black;
+  overflow: hidden;
+  color: white;
+  font-family: 'Cormorant Garamond', serif;
+}
+
+#bg {
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.82)),
+    url('https://images.unsplash.com/photo-1516280440614-37939bbacd81?q=80&w=1400&auto=format&fit=crop');
+  background-size: cover;
+  background-position: center;
+  animation: zoom 22s infinite alternate ease-in-out;
+}
+
+@keyframes zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.07); }
+}
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.15);
+  backdrop-filter: blur(2px);
+}
+
+#game {
+  position: relative;
+  z-index: 5;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+#box {
+  width: 100%;
+  max-width: 1200px;
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 24px;
+}
+
+#portraitCard {
+  background: rgba(0,0,0,0.72);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 28px;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+}
+
+#portrait {
+  width: 100%;
+  height: 520px;
+  object-fit: cover;
+}
+
+#characterName {
+  padding: 18px;
+  font-size: 34px;
+  text-align: center;
+  font-family: 'Cinzel', serif;
+}
+
+#dialogue {
+  background: rgba(0,0,0,0.72);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 28px;
+  padding: 40px;
+  backdrop-filter: blur(10px);
+}
+
+#year {
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: #d4c3a0;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+#title {
+  font-size: 58px;
+  margin-bottom: 24px;
+  font-family: 'Cinzel', serif;
+}
+
+#text {
+  font-size: 28px;
+  line-height: 1.5;
+  min-height: 260px;
+}
+
+#choices {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.choice {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: white;
+  padding: 18px;
+  border-radius: 18px;
+  font-size: 20px;
+  cursor: pointer;
+  transition: 0.2s;
+  font-family: inherit;
+}
+
+.choice:hover {
+  background: rgba(255,255,255,0.14);
+  transform: translateY(-2px);
+}
+
+#meta {
+  margin-top: 20px;
+  opacity: 0.45;
+  text-align: center;
+  font-style: italic;
+}
+
+#musicBtn {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 10;
+  border: none;
+  background: rgba(0,0,0,0.65);
+  color: white;
+  padding: 12px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+@media(max-width:950px){
+  #box {
+    grid-template-columns: 1fr;
+  }
+
+  #portrait {
+    height: 350px;
+  }
+
+  #title {
+    font-size: 40px;
+  }
+
+  #text {
+    font-size: 22px;
+    min-height: 320px;
+  }
+}
+</style>
+</head>
+<body>
+
+<div id="bg"></div>
+<div id="overlay"></div>
+
+<button id="musicBtn">♪ Music Off</button>
+
+<div id="game">
+  <div id="box">
+
+    <div id="portraitCard">
+      <img id="portrait" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=1200&auto=format&fit=crop" />
+      <div id="characterName">The Beatles</div>
+    </div>
+
+    <div id="dialogue">
+      <div id="year">Liverpool & London — 1963</div>
+      <div id="title"></div>
+      <div id="text"></div>
+      <div id="choices"></div>
+      <div id="meta">
+        Your name is Jane. The Beatles do not know they exist inside a simulator.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<audio id="music" loop>
+  <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8d5b6a4ea.mp3?filename=old-radio-jazz-112194.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const portraits = {
+  beatles: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=1200&auto=format&fit=crop',
+  john: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?q=80&w=1200&auto=format&fit=crop',
+  paul: 'https://images.unsplash.com/photo-1507591064344-4c6ce005b128?q=80&w=1200&auto=format&fit=crop',
+  george: 'https://images.unsplash.com/photo-1504257432389-52343af06ae3?q=80&w=1200&auto=format&fit=crop',
+  ringo: 'https://images.unsplash.com/photo-1504593811423-6dd665756598?q=80&w=1200&auto=format&fit=crop'
+};
+
+const scenes = {
+  start: {
+    title: 'The Cavern Club',
+    character: 'The Beatles',
+    portrait: portraits.beatles,
+    text: "Liverpool, 1963. Your name is Jane. Tonight, after squeezing through screaming fans outside The Cavern Club, you're unexpectedly invited backstage to meet The Beatles before their performance. Nobody here knows they're trapped inside a simulator. Especially not them.",
+    choices: [
+      ['Talk to John Lennon', 'john'],
+      ['Sit beside Paul McCartney', 'paul'],
+      ['Approach George Harrison', 'george'],
+      ['Joke around with Ringo Starr', 'ringo'],
+      ['Stay quiet and observe everyone', 'observe']
+    ]
+  },
+
+  john: {
+    title: 'John Lennon',
+    character: 'John Lennon',
+    portrait: portraits.john,
+    text: "John leans lazily against the wall, cigarette smoke curling around him. He studies you carefully before smirking. 'You're calmer than most girls around here,' he says. 'Bit suspicious honestly.'",
+    choices: [
+      ['Tease him back', 'hallway'],
+      ['Ask if fame feels strange', 'deep'],
+      ['Compliment his songwriting', 'music'],
+      ['Tell him he seems lonely', 'deep'],
+      ['Walk away dramatically', 'hallway']
+    ]
+  },
+
+  paul: {
+    title: 'Paul McCartney',
+    character: 'Paul McCartney',
+    portrait: portraits.paul,
+    text: "Paul immediately smiles warmly and shifts over to make room for you beside him. A guitar rests across his lap. 'You from Liverpool too, Jane?' he asks softly.",
+    choices: [
+      ['Ask about writing songs', 'music'],
+      ['Flirt with him shamelessly', 'hallway'],
+      ['Watch him tune the guitar', 'music'],
+      ['Tell him he has pretty eyes', 'hallway'],
+      ['Ask if he misses normal life', 'deep']
+    ]
+  },
+
+  george: {
+    title: 'George Harrison',
+    character: 'George Harrison',
+    portrait: portraits.george,
+    text: "George stands slightly apart from the others, quiet beneath the backstage lights. 'Crowds get louder every night,' he mutters. 'Feels unreal sometimes.'",
+    choices: [
+      ['Ask what he really wants', 'deep'],
+      ['Sit beside him quietly', 'rooftop'],
+      ['Ask about guitars', 'music'],
+      ['Make him laugh', 'hallway'],
+      ['Tell him he seems thoughtful', 'rooftop']
+    ]
+  },
+
+  ringo: {
+    title: 'Ringo Starr',
+    character: 'Ringo Starr',
+    portrait: portraits.ringo,
+    text: "Ringo grins the second he sees you. 'Finally! Someone normal!' he announces dramatically while the others groan in embarrassment.",
+    choices: [
+      ['Laugh with him', 'hallway'],
+      ['Challenge him to a drum battle', 'music'],
+      ['Ask if Beatlemania scares him', 'deep'],
+      ['Steal his sunglasses', 'hallway'],
+      ['Tell him he is your favorite Beatle', 'hallway']
+    ]
+  },
+
+  observe: {
+    title: 'Backstage',
+    character: 'The Beatles',
+    portrait: portraits.beatles,
+    text: "You quietly watch the four of them interact. John hides behind sarcasm. Paul fills silence naturally. George seems detached from the chaos. Ringo keeps everyone laughing. Together, they almost don't feel real.",
+    choices: [
+      ['Talk to John', 'john'],
+      ['Talk to Paul', 'paul'],
+      ['Talk to George', 'george'],
+      ['Talk to Ringo', 'ringo'],
+      ['Stay silent a little longer', 'rooftop']
+    ]
+  },
+
+  music: {
+    title: 'Music',
+    character: 'The Beatles',
+    portrait: portraits.beatles,
+    text: "Someone starts strumming a guitar absentmindedly. Slowly, the others join in naturally with unfinished melodies and laughter. For a moment, they stop being legends and become ordinary boys making music together.",
+    choices: [
+      ['Sing with them', 'ending1'],
+      ['Listen quietly', 'ending2'],
+      ['Dance jokingly around the room', 'ending3'],
+      ['Ask if they are happy', 'deep'],
+      ['Watch them carefully', 'rooftop']
+    ]
+  },
+
+  hallway: {
+    title: 'The Hallway',
+    character: 'The Beatles',
+    portrait: portraits.beatles,
+    text: "The backstage hallway trembles from screaming fans outside. One by one, the Beatles drift closer toward you away from the noise. Suddenly they seem painfully human.",
+    choices: [
+      ['Confess this night feels unreal', 'deep'],
+      ['Flirt shamelessly', 'ending1'],
+      ['Stay in the silence together', 'ending2'],
+      ['Watch the crowd outside', 'rooftop'],
+      ['Ask who handles fame best', 'deep']
+    ]
+  },
+
+  rooftop: {
+    title: 'London Rooftop',
+    character: 'The Beatles',
+    portrait: portraits.beatles,
+    text: "Later that night, you end up above the glowing city lights together. Wind brushes through their hair while distant traffic hums below. Up here, Beatlemania almost disappears.",
+    choices: [
+      ['Ask what they really want', 'deep'],
+      ['Sit quietly beside them', 'ending3'],
+      ['Tell them they will change music forever', 'ending2'],
+      ['Pretend none of this is real', 'ending1'],
+      ['Look out over London silently', 'ending3']
+    ]
+  },
+
+  deep: {
+    title: 'Underneath Beatlemania',
+    character: 'The Beatles',
+    portrait: portraits.beatles,
+    text: "For one fragile moment, the masks disappear. John grows thoughtful. Paul becomes quieter. George stares into space. Ringo stops joking. They don't know they're inside a game. Somehow, you almost forget too.",
+    choices: [
+      ['Stay until sunrise', 'ending2'],
+      ['Tell them they will be remembered forever', 'ending1'],
+      ['Leave before the concert starts', 'ending3'],
+      ['Ask them to play one final song', 'ending2'],
+      ['Keep the truth to yourself', 'ending3']
+    ]
+  },
+
+  ending1: {
+    title: 'Ending — Beatlemania',
+    character: 'The Beatles',
+    portrait: portraits.beatles,
+    text: "The crowd erupts as The Beatles step onto the stage beneath blinding lights. One of them glances back toward you with a faint smile before history continues exactly as it always would.",
+    choices: [
+      ['Play Again', 'start'],
+      ['Replay Another Route', 'start'],
+      ['Meet The Beatles Again', 'start'],
+      ['Restart Timeline', 'start'],
+      ['One More Night', 'start']
+    ]
+  },
+
+  ending2: {
+    title: 'Ending — Real People',
+    character: 'The Beatles',
+    portrait: portraits.beatles,
+    text: "For a few quiet hours, The Beatles stop being icons and become ordinary boys laughing backstage together. Maybe that version of them was always the real one.",
+    choices: [
+      ['Play Again', 'start'],
+      ['Replay Another Route', 'start'],
+      ['Meet The Beatles Again', 'start'],
+      ['Restart Timeline', 'start'],
+      ['One More Night', 'start']
+    ]
+  },
+
+  ending3: {
+    title: 'Ending — London Night',
+    character: 'The Beatles',
+    portrait: portraits.beatles,
+    text: "Eventually the night fades away into screaming crowds and camera flashes again. The Beatles disappear back into history while only you remember this impossible version of them.",
+    choices: [
+      ['Play Again', 'start'],
+      ['Replay Another Route', 'start'],
+      ['Meet The Beatles Again', 'start'],
+      ['Restart Timeline', 'start'],
+      ['One More Night', 'start']
+    ]
+  }
+};
+
+const title = document.getElementById('title');
+const text = document.getElementById('text');
+const choices = document.getElementById('choices');
+const portrait = document.getElementById('portrait');
+const characterName = document.getElementById('characterName');
+
+function typeWriter(content, element, speed=22){
+  element.innerHTML='';
+  let i=0;
+
+  const timer=setInterval(()=>{
+    element.innerHTML += content.charAt(i);
+    i++;
+
+    if(i >= content.length){
+      clearInterval(timer);
+    }
+  }, speed);
+}
+
+function render(sceneKey){
+  const scene = scenes[sceneKey];
+
+  title.textContent = scene.title;
+  characterName.textContent = scene.character;
+  portrait.src = scene.portrait;
+
+  typeWriter(scene.text, text);
+
+  choices.innerHTML = '';
+
+  setTimeout(()=>{
+    scene.choices.forEach(choice=>{
+      const btn = document.createElement('button');
+      btn.className = 'choice';
+      btn.textContent = choice[0];
+      btn.onclick = ()=>render(choice[1]);
+      choices.appendChild(btn);
+    });
+  }, 1400);
+}
+
+render('start');
+
+const music=document.getElementById('music');
+const musicBtn=document.getElementById('musicBtn');
+let playing=false;
+
+musicBtn.onclick = async ()=>{
+  if(!playing){
+    await music.play();
+    playing=true;
+    musicBtn.textContent='♪ Music On';
+  } else {
+    music.pause();
+    playing=false;
+    musicBtn.textContent='♪ Music Off';
+  }
+};
+</script>
+
+</body>
+</html>
